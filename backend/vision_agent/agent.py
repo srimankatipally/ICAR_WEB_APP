@@ -6,11 +6,9 @@ photos from GCS, and uses Gemini 2.5 Flash to produce structured diagnoses.
 """
 
 import os
-import io
 import json
 import logging
 from google.adk.agents import Agent
-from google.adk.tools import FunctionTool
 from google import genai
 from google.genai import types as genai_types
 from google.cloud import storage

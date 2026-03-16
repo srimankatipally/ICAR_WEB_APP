@@ -12,7 +12,6 @@ from collections.abc import AsyncGenerator
 
 from google.adk.agents import Agent
 from google.adk.tools import AgentTool
-from google.adk.tools.mcp_tool.mcp_session_manager import StreamableHTTPConnectionParams
 from google.adk.a2a import RemoteA2aAgent
 from google.genai import types as genai_types
 from google.genai import Client

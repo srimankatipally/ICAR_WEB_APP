@@ -1,0 +1,7 @@
+google-adk>=0.5.0
+google-genai
+google-cloud-storage
+fastapi
+uvicorn[standard]
+python-dotenv
+pydantic
