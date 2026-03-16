@@ -1,0 +1,12 @@
+python-docx
+Pillow
+google-adk>=0.5.0
+google-genai
+google-cloud-storage
+fastapi
+uvicorn[standard]
+websockets
+python-dotenv
+pydantic
+httpx
+a2a-sdk

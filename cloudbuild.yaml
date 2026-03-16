@@ -1,0 +1,75 @@
+steps:
+  # Step 1: Build frontend
+  - name: 'node:20-slim'
+    entrypoint: 'bash'
+    args:
+      - '-c'
+      - 'cd frontend && npm install && npm run build'
+
+  # Step 2: Build Dispatch image (includes frontend)
+  - name: 'gcr.io/cloud-builders/docker'
+    args: ['build', '-t', 'gcr.io/$PROJECT_ID/farmai-dispatch', '.']
+
+  # Step 3: Build Vision Agent image
+  - name: 'gcr.io/cloud-builders/docker'
+    args: ['build', '-t', 'gcr.io/$PROJECT_ID/farmai-vision', '-f', 'backend/vision_agent/Dockerfile', 'backend/vision_agent/']
+
+  # Step 4: Build Knowledge Agent image
+  - name: 'gcr.io/cloud-builders/docker'
+    args: ['build', '-t', 'gcr.io/$PROJECT_ID/farmai-knowledge', '-f', 'backend/knowledge_agent/Dockerfile', 'backend/knowledge_agent/']
+
+  # Step 5: Push all images
+  - name: 'gcr.io/cloud-builders/docker'
+    args: ['push', 'gcr.io/$PROJECT_ID/farmai-dispatch']
+  - name: 'gcr.io/cloud-builders/docker'
+    args: ['push', 'gcr.io/$PROJECT_ID/farmai-vision']
+  - name: 'gcr.io/cloud-builders/docker'
+    args: ['push', 'gcr.io/$PROJECT_ID/farmai-knowledge']
+
+  # Step 6: Deploy Vision Agent
+  - name: 'gcr.io/cloud-builders/gcloud'
+    args:
+      - 'run'
+      - 'deploy'
+      - 'farmai-vision'
+      - '--image=gcr.io/$PROJECT_ID/farmai-vision'
+      - '--region=$_REGION'
+      - '--port=8081'
+      - '--allow-unauthenticated'
+      - '--set-env-vars=GOOGLE_CLOUD_PROJECT=$PROJECT_ID,GOOGLE_CLOUD_LOCATION=$_REGION,GOOGLE_GENAI_USE_VERTEXAI=True,GCS_BUCKET=$_GCS_BUCKET'
+
+  # Step 7: Deploy Knowledge Agent
+  - name: 'gcr.io/cloud-builders/gcloud'
+    args:
+      - 'run'
+      - 'deploy'
+      - 'farmai-knowledge'
+      - '--image=gcr.io/$PROJECT_ID/farmai-knowledge'
+      - '--region=$_REGION'
+      - '--port=8082'
+      - '--allow-unauthenticated'
+      - '--set-env-vars=GOOGLE_CLOUD_PROJECT=$PROJECT_ID,GOOGLE_CLOUD_LOCATION=$_REGION,GOOGLE_GENAI_USE_VERTEXAI=True,GCS_BUCKET=$_GCS_BUCKET'
+
+  # Step 8: Get agent URLs and deploy Dispatch
+  - name: 'gcr.io/cloud-builders/gcloud'
+    entrypoint: 'bash'
+    args:
+      - '-c'
+      - |
+        VISION_URL=$(gcloud run services describe farmai-vision --region=$_REGION --format='value(status.url)')
+        KNOWLEDGE_URL=$(gcloud run services describe farmai-knowledge --region=$_REGION --format='value(status.url)')
+        gcloud run deploy farmai-dispatch \
+          --image=gcr.io/$PROJECT_ID/farmai-dispatch \
+          --region=$_REGION \
+          --port=8080 \
+          --allow-unauthenticated \
+          --set-env-vars="GOOGLE_CLOUD_PROJECT=$PROJECT_ID,GOOGLE_CLOUD_LOCATION=$_REGION,GOOGLE_GENAI_USE_VERTEXAI=True,VISION_AGENT_URL=$$VISION_URL,KNOWLEDGE_AGENT_URL=$$KNOWLEDGE_URL,GCS_BUCKET=$_GCS_BUCKET"
+
+substitutions:
+  _REGION: us-central1
+  _GCS_BUCKET: farm-kb
+
+images:
+  - 'gcr.io/$PROJECT_ID/farmai-dispatch'
+  - 'gcr.io/$PROJECT_ID/farmai-vision'
+  - 'gcr.io/$PROJECT_ID/farmai-knowledge'

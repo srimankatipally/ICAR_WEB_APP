@@ -1,0 +1,36 @@
+version: "3.8"
+
+services:
+  vision-agent:
+    build:
+      context: ./backend/vision_agent
+      dockerfile: Dockerfile
+    ports:
+      - "8081:8081"
+    env_file: .env
+    environment:
+      - A2A_PORT=8081
+
+  knowledge-agent:
+    build:
+      context: ./backend/knowledge_agent
+      dockerfile: Dockerfile
+    ports:
+      - "8082:8082"
+    env_file: .env
+    environment:
+      - A2A_PORT=8082
+
+  dispatch:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "8080:8080"
+    env_file: .env
+    environment:
+      - VISION_AGENT_URL=http://vision-agent:8081
+      - KNOWLEDGE_AGENT_URL=http://knowledge-agent:8082
+    depends_on:
+      - vision-agent
+      - knowledge-agent
